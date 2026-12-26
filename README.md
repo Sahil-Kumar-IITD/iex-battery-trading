@@ -15,6 +15,12 @@ I built a model that plans when a battery should charge and sell, then tested it
 
 ![Model compared with the simple rule](results/backtest_by_year.png)
 
+## Does buying a battery earn back its cost?
+
+**Yes, but slowly.** Over 12 years, trading returns 4.5% a year and the contract 2.8%, if the daily price gap is 20% smaller than today. Both miss a 10% target. If the gap stays as it is, trading returns 11.8%.
+
+The working is in [battery_finance.xlsx](results/battery_finance.xlsx), with live formulas. With the same inputs, its loan and tax formulas give the same return as a [published IEEFA example](https://ieefa.org/resources/economics-indias-standalone-battery-storage-projects).
+
 ## The other side: a utility that buys power
 
 **How much power should a utility book in advance, and how much should it buy on the exchange?** I tested an example utility with Gujarat's demand pattern and a 1,000 MW peak.
@@ -59,6 +65,7 @@ Get the price file by following [data/README.md](data/README.md). Then:
 | `python src/backtest.py` | Replays every past day (about a minute) |
 | `python src/trade_or_contract.py` | Subtracts costs and compares with the contract |
 | `python src/plot_day.py`, `plot_backtest.py`, `plot_contract.py` | Draw the charts (all in `src/`) |
+| `python src/trading_income.py`, then `build_finance_sheet.py` | Builds the Excel finance sheet |
 | `python src/load_demand.py`, then `utility_model.py` and `plot_utility.py` | Finds how much a utility should book (under a minute) |
 | `python src/build_page_data.py` | Updates the past results inside the web page (about 2 minutes) |
 | `python -m pytest` | Checks both models on made-up prices (no price file needed) |
@@ -68,7 +75,7 @@ Get the price file by following [data/README.md](data/README.md). Then:
 - It assumes every bid is accepted and that the battery is too small to change the market price.
 - Battery life (6,000 full rounds) and the 10% rate used to spread the contract's grant are assumptions.
 - State network charges and GST are not in the main result. An extra Rs 1 per kWh of charges cuts trading in the last 12 months from Rs 42.8 to 31.4 lakh.
-- It compares the two choices. It does not show whether either one pays back the price of the battery.
+- It compares the two choices. The finance sheet covers the price of the battery.
 - It covers the day-ahead market only.
 
 ## Data

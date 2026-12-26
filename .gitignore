@@ -4,6 +4,8 @@ data/*
 *.db
 *.xlsx
 *.xls
+# My own finance sheet has no exchange prices in it, so it can be shared.
+!results/battery_finance.xlsx
 
 # Python and system files
 __pycache__/

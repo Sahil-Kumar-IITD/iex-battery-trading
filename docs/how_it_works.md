@@ -274,3 +274,57 @@ Rs 140 is the example value in the same guidelines.
 - Demand is the same in every year of the test, because I have one year of it.
 - Contract power that is not needed is not sold. Selling it on the exchange could bring in up to Rs 246 crore a year. The size stays about the same.
 - Only one kind of contract is compared. The contract is used 79% of the time, so a mix with batteries or seasonal contracts could be cheaper.
+
+## Step 8: does buying a battery earn back its cost?
+
+Step 5 compared trading with a contract, but left out the price of the battery. This step adds it. The answer is in an Excel file with live formulas: [results/battery_finance.xlsx](../results/battery_finance.xlsx). Change a blue number on the Inputs sheet and everything updates.
+
+### Words you need
+- **IRR (return a year)**: the yearly interest rate the project earns on the money put in.
+- **NPV (value today)**: what all the future cash is worth now, after earning the return you want (10% here). Below zero means: do not build.
+- **Grant**: money the government gives once to projects with this kind of contract.
+
+### Results, for 1 MW that can sell for 2 hours, over 12 years
+
+| | Trading | Fixed contract |
+|---|---|---|
+| Cost after the grant, Rs lakh | 264.4 | 228.4 |
+| Year the cost is earned back | 10 | 11 |
+| Return a year | 4.5% | 2.8% |
+| Value today, Rs lakh | -65.6 | -76.1 |
+| With a 75% loan at 9.05% | the owner loses money | the owner loses money |
+
+The main case assumes that the daily price gap is 20% smaller than in the last 12 months. That is an assumption, not a forecast.
+
+**What it means**
+- Both choices earn back the cost, but late, and both miss a 10% return.
+- The loan costs 9.05% a year and the project earns less than that. So borrowing makes the result worse.
+
+### What changes the answer
+
+| Case | Return a year |
+|---|---|
+| Trading, price gap stays as it is today | 11.8% |
+| Trading, project costs 20% less | 9.5% |
+| Trading, with the same grant as the contract | 7.2% |
+| Trading, price gap 40% smaller | -4.0% |
+| Contract, project costs 20% less | 8.2% |
+| Contract pays Rs 3.14 lakh per MW per month | 9.2% |
+| Contract, new battery needed in year 9 | -2.5% |
+
+For a 10% return, the price gap may shrink by only 5%, or the contract must pay Rs 3.25 lakh per MW per month. The Gujarat contract pays Rs 2.32 lakh.
+
+### How the sheet works
+1. **Trading income** comes from the battery model, run again with the price gap 0% to 50% smaller. These six rows are the only results typed in, because Excel cannot run the model.
+2. **Battery wear is not subtracted.** The sheet already pays for the battery in year 0, so taking off wear too would count it twice. Instead, the battery holds less each year, and trading income falls with it.
+3. **Costs, loan and tax** come from IEEFA's December 2026 report on Indian battery projects. The link is on the Inputs sheet.
+
+### How I checked it
+- The Check sheet puts IEEFA's own example through the same kind of loan and tax formulas. It gives an owner's return of -13.91% and a lowest loan cover of 0.80, the same as the report.
+- I worked out the cash flows separately in Python for six sets of inputs. Every result matched.
+
+### Limits
+- The project cost here (Rs 132 lakh per MWh, with 11% spare size) is newer and higher than the Rs 106 lakh used for wear in step 5.
+- The main case has no replacement battery. The contract allows two rounds a day, which passes 6,000 rounds in year 9, so this may be too kind to the contract.
+- Trading income repeats one year for 12 years, apart from fading.
+- Land, GST on trading, state network charges, and income from other markets are left out.
