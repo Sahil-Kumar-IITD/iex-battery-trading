@@ -186,7 +186,7 @@ Average profit per day in Rs, for 1 MW / 2 MWh, **before fees and battery wear**
 - Penalties for missing the contract's 95% availability target.
 - The assumption that every bid is filled still applies.
 
-## Step 7: the web page
+## Step 6: the web page
 
 `docs/index.html` puts the model on one page. There is nothing to install: the browser does the work.
 
