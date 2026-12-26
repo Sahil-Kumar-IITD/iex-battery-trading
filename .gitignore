@@ -1,0 +1,12 @@
+# IEX price data: its terms restrict sharing, so it stays on your computer.
+data/*
+!data/README.md
+*.db
+*.xlsx
+*.xls
+
+# Python and system files
+__pycache__/
+.pytest_cache/
+.venv/
+.DS_Store
