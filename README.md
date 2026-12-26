@@ -15,6 +15,16 @@ I built a model that plans when a battery should charge and sell, then tested it
 
 ![Model compared with the simple rule](results/backtest_by_year.png)
 
+## The other side: a utility that buys power
+
+**How much power should a utility book in advance, and how much should it buy on the exchange?** I tested an example utility with Gujarat's demand pattern and a 1,000 MW peak.
+
+- **If every bid were filled, the cheapest choice would be to book nothing.** But when the price is at its ceiling, only about a third of bids are filled, and 9% of demand would go without power.
+- **Booking 728 MW meets the government's reliability target** of at most 0.05% unserved energy. It costs 72% more than relying on the exchange.
+- **A heatwave breaks that plan.** With 10% more demand from April to June, it would need about 785 MW.
+
+![Contract size, shortage and cost](results/utility_booking.png)
+
 ## The web page
 
 `docs/index.html` is a small planner that runs in the browser. Type in a battery size and it shows when to charge, when to sell, the expected prices and the profit after costs. It also compares trading with a contract. Download the file and open it.
@@ -49,8 +59,9 @@ Get the price file by following [data/README.md](data/README.md). Then:
 | `python src/backtest.py` | Replays every past day (about a minute) |
 | `python src/trade_or_contract.py` | Subtracts costs and compares with the contract |
 | `python src/plot_day.py`, `plot_backtest.py`, `plot_contract.py` | Draw the charts (all in `src/`) |
+| `python src/load_demand.py`, then `utility_model.py` and `plot_utility.py` | Finds how much a utility should book (under a minute) |
 | `python src/build_page_data.py` | Updates the past results inside the web page (about 2 minutes) |
-| `python -m pytest` | Checks the battery model on made-up prices (no price file needed) |
+| `python -m pytest` | Checks both models on made-up prices (no price file needed) |
 
 ## Limits
 
@@ -63,3 +74,5 @@ Get the price file by following [data/README.md](data/README.md). Then:
 ## Data
 
 Prices are from the [Indian Energy Exchange](https://www.iexindia.com), through [IEX-CapAware](https://github.com/harshalmohite0903-collab/IEX-CapAware). I checked three full months against files I exported from the exchange, and all 8,832 time blocks matched. The price files are not included here.
+
+Demand, solar and wind patterns are from [pypsa_india_data](https://github.com/vikasjyani/pypsa_india_data), which lists their licences as unconfirmed, so they are not included either. Gujarat's demand is within 2% of the official totals.

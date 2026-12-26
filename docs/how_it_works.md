@@ -201,3 +201,76 @@ Average profit per day in Rs, for 1 MW / 2 MWh, **before fees and battery wear**
 - The page has its own small solver, written in JavaScript. On 41 test cases, its profit was within Rs 0.001 of the Python model's, and no plan broke the battery's limits.
 - With the exchange's October 2026 file, the page plans 1 November 2026 with a profit of Rs 16,731, the same as Python.
 - It opens without errors or sideways scrolling at laptop and phone widths. A wrong file gets a clear message.
+
+## Step 7: how much power should a utility book in advance?
+
+A utility must supply its customers in every hour. It can sign a long contract, or buy on the exchange day by day. This step finds how much to sign for.
+
+### Words you need
+- **Fixed charge**: paid for every hour the plant is kept ready, even if no power is taken.
+- **Fuel charge**: paid only for the power taken.
+- **Fill rate**: the part of all buyers' bids that was filled. When the price is at the ceiling, more buyers want power than there is, so each gets only part of what they asked for.
+- **Unserved energy**: demand that gets no power.
+
+### The example utility
+- It has Gujarat's real hourly demand pattern, April 2024 to March 2025, scaled so that the highest hour is 1,000 MW.
+- The demand file comes from an open research project that does not confirm its original source. So I checked it against the official figures for Gujarat, April 2024 to February 2025. Total energy is 1.8% higher and the highest hour is 1.8% higher.
+- Solar gives 8.0% of its power and wind 6.2%, the same as for Gujarat's state utility in 2023-24. They are used first. What is left is at most 916 MW.
+
+### What the model does
+For each 15-minute block, the utility uses its contract first, unless the exchange is cheaper than the contract's fuel. It bids for the rest on the exchange. Below the ceiling the whole bid arrives. At the ceiling, only the fill rate arrives.
+
+The model finds the contract size with the lowest yearly cost, with one rule: at most 0.05% of the year's energy may go unserved. That is the target in the Ministry of Power's guidelines.
+
+### Results, April 2024 to March 2025
+
+| Contract | Cost, Rs crore | Cost per unit supplied | Energy unserved |
+|---|---|---|---|
+| Nothing booked | 2,109 | Rs 4.62 | 9.08% |
+| 500 MW | 3,000 | Rs 6.02 | 2.07% |
+| **728 MW (the answer)** | **3,635** | **Rs 7.12** | **0.05%** |
+| 916 MW (the highest need) | 4,314 | Rs 8.45 | 0.00% |
+
+Costs cover contract and exchange power only, not solar and wind.
+
+**What it means**
+- **If every bid were filled, the cheapest choice would be to book nothing.** The exchange is cheaper on average than a new coal contract.
+- **But the exchange fails when it is needed most.** The price was at the ceiling in 14.7% of blocks that year, and on average only 35% of bids were filled then.
+- So the contract is a kind of insurance. It costs Rs 1,525 crore more a year, or about Rs 28 for each unit of shortage it prevents.
+- The last few MW are the most expensive. If the utility accepted 1% unserved, 586 MW would do, and the cost would fall to Rs 3,192 crore.
+
+### Testing the 728 MW
+
+The size was chosen with 2024-25 prices. I then replayed it with other years' prices, keeping the same demand.
+
+| Test | Energy unserved | Size that would have been just enough |
+|---|---|---|
+| Apr 2022 to Mar 2023 | 0.04% | 720 MW |
+| Apr 2023 to Mar 2024 | 0.03% | 716 MW |
+| Apr 2025 to Mar 2026 | 0.02% | 707 MW |
+| Nov 2025 to Nov 2026 | 0.05% (slightly over the limit) | 731 MW |
+| Heatwave: 10% more demand, April to June | **0.22%** | 785 MW |
+
+Demand matters more than prices. In the heatwave, 728 MW misses the target by more than four times, and the utility would need about 57 MW more.
+
+### What would change the answer
+
+| What if | Book |
+|---|---|
+| Half of the unfilled bids can be bought in another market | 708 MW |
+| Fixed charge 10% lower or higher | 728 MW (only the cost changes) |
+| A missing unit is valued at Rs 140, with no 0.05% rule | 696 MW |
+
+Rs 140 is the example value in the same guidelines.
+
+### How I checked it
+- On made-up data, the solver gave the same size as trying every size from 0 to 900 MW.
+- One block worked out by hand gives the same cost and shortage.
+
+### Assumptions and limits
+- The contract price is the 2025 winning bid for a new coal plant in Bihar: Rs 4.165 fixed and Rs 1.91 fuel. I assume the same price in Gujarat, a plant that never breaks down, can run at any level, and adds no network cost.
+- The utility's bid is filled at the same rate as all other bids. Some unfilled bids offered less than the ceiling price, so the real fill rate for a bid at the ceiling is probably higher. That would lower the contract size a little.
+- Prices and demand are from the same year in the main case, but the solar and wind pattern is from 2023.
+- Demand is the same in every year of the test, because I have one year of it.
+- Contract power that is not needed is not sold. Selling it on the exchange could bring in up to Rs 246 crore a year. The size stays about the same.
+- Only one kind of contract is compared. The contract is used 79% of the time, so a mix with batteries or seasonal contracts could be cheaper.

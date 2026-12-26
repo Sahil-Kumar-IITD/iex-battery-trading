@@ -46,3 +46,20 @@ CONTRACT_YEARS = 12
 GRANT_PER_MWH = 1_800_000
 # ASSUMPTION: 10% a year, used to spread the one-time grant over the 12 years.
 DISCOUNT_RATE = 0.10
+
+# --- Power for a utility (step 7) ---
+# A 25-year coal contract has two prices. The fixed charge is paid for every hour the plant is
+# ready, used or not. The fuel charge is paid only for power taken. Rs 6.075 in total is the
+# winning bid for Bihar's 2,400 MW Bhagalpur project, 2025:
+# https://www.outlookbusiness.com/news/adani-power-quoted-tariffs-lower-than-torrent-jsw-to-win-bihars-2400-mw-bhagalpur-project-tender
+COAL_FIXED = 4.165
+COAL_FUEL = 1.91
+# The most demand that may go unserved in a year: 0.05% of the energy. Target in the Ministry of
+# Power's 2023 guidelines, which also say that day-ahead purchases must not be counted on:
+# https://static.pib.gov.in/WriteReadData/specificdocs/documents/2023/jun/doc2023628218801.pdf  (Annexure A, 3.6)
+UNSERVED_LIMIT = 0.0005
+# Share of the power bought by Gujarat's state utility GUVNL that came from solar and wind in
+# FY 2023-24: 9,950 and 7,690 out of 124,924 million units.
+# https://gercin.org/wp-content/uploads/2025/11/Determination-of-Average-Pooled-Power-Purchase-Cost-APPC-for-FY-2024-25.pdf
+SOLAR_SHARE = 9_950.38 / 124_923.52
+WIND_SHARE = 7_689.57 / 124_923.52
