@@ -300,6 +300,11 @@ The main case assumes that the daily price gap is 20% smaller than in the last 1
 - Both choices earn back the cost, but late, and both miss a 10% return.
 - The loan costs 9.05% a year and the project earns less than that. So borrowing makes the result worse.
 
+### How this fits with step 5
+Step 5 asks how to use a battery you already own. Trading won in all four past years. This step asks whether to buy one, and the price of the battery pulls both returns below 10%. Trading still comes out ahead here.
+
+The point where the contract overtakes trading also moves. In step 5 it was a price gap about 37% smaller. Here it is about 24%, because the contract is not charged for wearing out the battery sooner. If the contract needs a new battery in year 9, it is about 37% again.
+
 ### What changes the answer
 
 | Case | Return a year |

@@ -2,22 +2,26 @@
 
 **Should the owner of a grid battery in India trade on the power exchange, or sign a fixed contract?**
 
+The full story is in the [2-page report](docs/report.pdf).
+
 I built a model that plans when a battery should charge and sell, then tested it on 1,674 past days of 15-minute prices (April 2022 to November 2026).
 
 ![Trading compared with the contract](results/trade_or_contract.png)
 
-## What I found
+**The short answer:** if you already own a battery, trading earned more than the contract in every year I tested. But if you have to buy the battery at today's cost, neither choice returns 10% a year, unless the daily price gap (cheap noon, expensive evening) stays close to today's.
+
+## If you already own the battery
 
 1. **Trading would have beaten the contract in all four years I tested.** After fees, network charges and battery wear, trading left Rs 29 to 43 lakh per MW per year. A real August 2026 contract in Gujarat leaves Rs 18 to 25 lakh.
-2. **The contract wins if the daily price gap shrinks by about 40%.** That could happen as more batteries are built, because they would also buy at noon and sell in the evening.
+2. **The contract wins if the daily price gap shrinks enough:** by about 37% when wear is counted for each unit sold, as here, or about 24% in the 12-year finance sheet below. That could happen as more batteries are built, because they would also buy at noon and sell in the evening.
 3. **The model earned 37% more than a fixed rule** of charging at noon and selling from 7 to 9 pm (before costs).
 4. **Machine learning is not worth adding.** Assuming that tomorrow looks like the average of the last 7 days already earns 96% of the best possible profit.
 
 ![Model compared with the simple rule](results/backtest_by_year.png)
 
-## Does buying a battery earn back its cost?
+## If you have to buy the battery
 
-**Yes, but slowly.** Over 12 years, trading returns 4.5% a year and the contract 2.8%, if the daily price gap is 20% smaller than today. Both miss a 10% target. If the gap stays as it is, trading returns 11.8%.
+**It earns back its cost, but slowly.** This is a different question from the one above, because it includes the price of the battery. Over 12 years, trading returns 4.5% a year and the contract 2.8%, if the daily price gap is 20% smaller than today. Both miss a 10% target. If the gap stays as it is, trading returns 11.8%.
 
 The working is in [battery_finance.xlsx](results/battery_finance.xlsx), with live formulas. With the same inputs, its loan and tax formulas give the same return as a [published IEEFA example](https://ieefa.org/resources/economics-indias-standalone-battery-storage-projects).
 
