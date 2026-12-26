@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battery trading planner</title>
+<meta name="claude:search" content="A planner for grid batteries on the Indian Energy Exchange. Type in a battery size to see which 15-minute slots to charge and sell in, the expected prices and profit, and whether trading beats a fixed yearly contract. White page with a large price bar chart in blue and red. Also called a battery arbitrage or BESS dispatch calculator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eceef2);--soft:light-dark(#555b66,#a5acb8);
+--line:light-dark(#d9dce1,#2e343e);--idle:light-dark(#cdd1d8,#3d4450);--buy:light-dark(#1a66b0,#4a93dd);--sell:light-dark(#c1121f,#ea5a5a);--wash:light-dark(#eef3f8,#171c24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}.in{max-width:1180px;margin:auto}.wash{background:var(--wash)}
+h1,h2{font-weight:600;line-height:1.08;margin:0 0 10px;text-wrap:balance}h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:clamp(27px,3.3vw,38px)}h3{font-size:19px;margin:28px 0 6px}
+p{margin:0 0 12px;max-width:68ch}.soft{color:var(--soft)}small,.small{font-size:14px}a{color:var(--buy)}
+form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}
+label{display:block;font-size:14px;color:var(--soft)}
+input,select,button,.file{font:16px Literata,Georgia,serif;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:4px;min-height:44px;padding:8px 12px}
+label input,label select{display:block;width:100%;margin-top:4px}
+button,.file{cursor:pointer;display:inline-flex;align-items:center}.file input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+.main{background:var(--buy);border-color:var(--buy);color:light-dark(#fff,#0f1217)}
+:focus-visible,.file:focus-within{outline:3px solid var(--sell);outline-offset:2px}
+svg{display:block;width:100%;height:340px;margin-top:14px}svg text{fill:var(--soft);font:13px Literata,Georgia,serif}svg .lab{fill:var(--ink);font-size:15px;font-weight:600}
+#tip{min-height:26px;font-size:15px}
+.figs{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:20px;border-block:2px solid var(--ink);padding:16px 0;margin:18px 0}
+.figs b{display:block;font-size:26px;line-height:1.15;font-weight:600}.figs div:first-child b{font-size:clamp(34px,5vw,52px)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;font-weight:400;color:var(--soft)}
+.buy,.sell{font-weight:600}.buy::before,.sell::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;background:var(--buy)}.sell::before{background:var(--sell)}
+.note{border:1px solid var(--soft);padding:10px 14px;margin:14px 0;max-width:none}.note:empty{display:none}
+.row{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:center;padding:7px 0}.track{display:flex;align-items:center;gap:10px}.bar{height:26px;background:var(--buy);border-radius:0 4px 4px 0;flex:none}.bar.c{background:var(--sell)}
+.row.gap{border-top:1px solid var(--line);margin-top:8px;padding-top:14px}
+.verdict{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:600;max-width:36ch;margin:8px 0 18px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}ol,ul{padding-left:22px;max-width:68ch}li{margin:4px 0}summary{cursor:pointer;min-height:44px;padding:10px 0}
+@media(max-width:700px){form{grid-template-columns:1fr 1fr}.figs{grid-template-columns:1fr 1fr}.figs div:first-child{grid-column:1/-1}.row{grid-template-columns:1fr;gap:2px}svg{height:270px}
+.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;display:grid;grid-template-columns:8.5em 1fr}.stack td::before{content:attr(data-l);color:var(--soft)}.stack td.buy::before,.stack td.sell::before{content:"";margin-top:6px}.stack td.buy,.stack td.sell{grid-template-columns:20px 1fr}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>When should the battery charge and sell?</h1>
+<p id="which"></p>
+<form id="battery">
+<label>Power (MW)<input id="power" type="number" min="0.1" max="5000" step="any" value="1" inputmode="decimal"></label>
+<label>Sells at full power for<select id="hours"><option value="1">1 hour</option><option value="2" selected>2 hours</option><option value="4">4 hours</option></select></label>
+<label>Efficiency (power you get back)<select id="eff"><option value="80">80%</option><option value="85" selected>85%</option><option value="90">90%</option></select></label>
+<label>Full rounds a day<select id="rounds"><option value="1">1</option><option value="2" selected>Up to 2</option></select></label>
+</form>
+<div class="note" id="warn" role="status"></div>
+<svg id="chart" role="img" aria-label="Expected price in each 15-minute slot, with the slots to charge and sell in"></svg>
+<div id="tip" class="soft" aria-live="off"></div>
+<div class="figs" aria-live="polite">
+<div><span class="soft">Expected profit for the day</span><b id="profit"></b><small class="soft">after fees, network charge, losses and battery wear</small></div>
+<div><span class="soft">Buy</span><b id="buyfig"></b><small class="soft" id="buysub"></small></div>
+<div><span class="soft">Sell</span><b id="sellfig"></b><small class="soft" id="sellsub"></small></div>
+</div>
+<table class="stack"><thead><tr><th>What to do</th><th>Time</th><th>Expected price</th><th>Energy</th><th>Price limit</th></tr></thead><tbody id="plan"></tbody></table>
+<p class="small soft" id="limits" style="margin-top:12px"></p>
+<div class="acts"><button type="button" id="copy">Copy the slot list</button><span id="copied" role="status" class="small"></span></div>
+</div></header>
+
+<section class="band wash"><div class="in">
+<h2>Plan the real tomorrow</h2>
+<p>The planner needs the last 7 days of prices. Get them from the exchange, free:</p>
+<ol>
+<li>Open the <a href="https://www.iexindia.com/market-data/day-ahead-market/market-snapshot">IEX day-ahead market page</a>.</li>
+<li>Set Interval to <b>15-Min-Block</b> and Delivery Period to <b>Last 8 Days</b>, then press <b>Update Report</b>.</li>
+<li>Choose <b>Export</b>, then <b>Export Excel</b>, and open that file here.</li>
+</ol>
+<div class="acts"><label class="file main"><span>Open an IEX Excel file</span><input id="file" type="file" accept=".xlsx"></label><button type="button" id="example" hidden>Go back to the example</button></div>
+<p id="filemsg" role="status"></p>
+<p class="small soft">The file is read on your own device. It is not uploaded anywhere. Bids for tomorrow close at noon today, so make the plan in the morning.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Trade, or sign a fixed contract?</h2>
+<p>This is what your battery would have made in past years by trading, planned each day with only the prices known at the time.</p>
+<form id="deal">
+<label>Contract pays (₹ lakh per MW per month)<input id="pay" type="number" min="0" step="any" value="2.32" inputmode="decimal"></label>
+<label>One-time grant (₹ lakh per MWh)<input id="grant" type="number" min="0" step="any" value="18" inputmode="decimal"></label>
+<label>Rounds a day the buyer uses<select id="used"><option value="1">1</option><option value="2" selected>2</option></select></label>
+<label>If the daily price gap shrinks by<select id="shrink"><option value="0">0% (as in the last year)</option><option value="10">10%</option><option value="20" selected>20%</option><option value="30">30%</option><option value="40">40%</option><option value="50">50%</option></select></label>
+</form>
+<div class="note" id="dealwarn" role="status"></div>
+<p class="verdict" id="verdict" aria-live="polite"></p>
+<div id="bars"></div>
+<p class="small soft" style="margin-top:14px">₹ lakh per year for your battery, after fees, network charge, losses and battery wear. The starting contract is a <a href="https://bessnews.com/markets/2026/11/03/gerc-adopts-tariffs-450-mw-900-mwh-bess-guvnl-phase-ix-nlc-sun-drops">real one from Gujarat, August 2026</a>, for a 2-hour battery over 12 years. The grant is spread over the 12 years at 10% a year, which is an assumption.</p>
+</div></section>
+
+<section class="band wash"><div class="in">
+<h2>How far to trust this</h2>
+<ul>
+<li><b>The price forecast is simple.</b> It assumes tomorrow looks like the average of the last 7 days. For a 2-hour battery on 1,674 past days, that earned 96% of the best possible profit, before costs. On some days it lost money.</li>
+<li><b>It assumes every bid is accepted</b> and that your battery is too small to change the market price.</li>
+<li><b>The price limits were not part of that test.</b> They are a break-even guide.</li>
+<li><b>Not included:</b> the price of the battery, yearly running costs, state network charges, GST and any trader's commission.</li>
+<li><b>Costs used:</b> <span id="costs"></span> The wear figure assumes the battery lasts 6,000 full rounds.</li>
+</ul>
+<p class="small soft">A student project, not financial advice. Prices come from the Indian Energy Exchange. This page holds only results and one 7-day average, not the exchange's price files.</p>
+</div></section>
+
+<script>
+/* DATA START */ const DATA = {"example": {"planFor": "2026-11-07", "from": "2026-10-31", "to": "2026-11-06", "average": [4.532, 4.257, 4.203, 4.174, 4.0, 3.947, 3.836, 3.773, 3.689, 3.659, 3.653, 3.632, 3.493, 3.469, 3.434, 3.426, 3.414, 3.49, 3.629, 3.787, 4.158, 5.153, 5.677, 5.71, 8.214, 8.144, 8.843, 8.871, 7.067, 5.995, 5.672, 4.49, 3.576, 2.931, 2.599, 2.404, 2.236, 2.078, 1.954, 1.787, 1.429, 1.34, 1.286, 1.268, 1.111, 1.094, 1.067, 1.06, 1.047, 1.046, 1.056, 1.059, 0.988, 1.002, 1.037, 1.101, 1.251, 1.457, 1.604, 1.873, 2.027, 2.228, 2.516, 2.775, 3.236, 3.772, 5.896, 8.286, 9.357, 9.357, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 9.344, 8.828, 8.576, 8.534, 8.57, 8.157, 8.071, 8.089, 8.089, 7.013, 6.715, 7.081, 6.78, 5.894, 5.194, 4.99, 4.888, 4.846]}, "past": {"1-80-1": {"years": [12.48, 15.19, 18.26, 19.7], "gaps": [19.7, 16.6, 13.5, 10.4, 7.3, 4.21]}, "1-80-2": {"years": [14.74, 17.65, 21.53, 22.99], "gaps": [22.99, 19.08, 15.24, 11.45, 7.76, 4.33]}, "1-85-1": {"years": [13.53, 16.0, 18.89, 20.28], "gaps": [20.28, 17.27, 14.26, 11.25, 8.24, 5.22]}, "1-85-2": {"years": [16.15, 18.73, 22.46, 24.03], "gaps": [24.03, 20.2, 16.41, 12.68, 9.0, 5.46]}, "1-90-1": {"years": [14.35, 16.71, 19.44, 20.8], "gaps": [20.8, 17.87, 14.94, 12.01, 9.07, 6.13]}, "1-90-2": {"years": [17.21, 19.7, 23.29, 24.88], "gaps": [24.88, 21.21, 17.47, 13.79, 10.17, 6.62]}, "2-80-1": {"years": [22.78, 28.47, 34.41, 37.79], "gaps": [37.79, 31.75, 25.71, 19.66, 13.63, 7.72]}, "2-80-2": {"years": [26.36, 32.62, 38.97, 40.96], "gaps": [40.96, 33.94, 27.08, 20.37, 13.84, 7.72]}, "2-85-1": {"years": [24.94, 30.12, 35.7, 39.0], "gaps": [39.0, 33.13, 27.27, 21.39, 15.51, 9.69]}, "2-85-2": {"years": [29.23, 34.79, 40.85, 42.84], "gaps": [42.84, 35.94, 29.15, 22.49, 16.0, 9.73]}, "2-90-1": {"years": [26.72, 31.59, 36.84, 40.07], "gaps": [40.07, 34.36, 28.65, 22.94, 17.22, 11.51]}, "2-90-2": {"years": [31.63, 36.77, 42.54, 44.55], "gaps": [44.55, 37.8, 31.07, 24.47, 18.02, 11.76]}, "4-80-1": {"years": [37.46, 48.22, 56.84, 65.57], "gaps": [65.57, 54.58, 43.64, 32.85, 22.22, 12.08]}, "4-80-2": {"years": [39.63, 52.32, 58.13, 66.24], "gaps": [66.24, 54.92, 43.78, 32.85, 22.14, 12.05]}, "4-85-1": {"years": [41.85, 51.51, 59.57, 68.39], "gaps": [68.39, 57.65, 46.97, 36.37, 25.92, 15.69]}, "4-85-2": {"years": [44.78, 56.47, 61.26, 69.47], "gaps": [69.47, 58.25, 47.27, 36.47, 25.9, 15.63]}, "4-90-1": {"years": [45.63, 54.49, 61.97, 70.82], "gaps": [70.82, 60.35, 49.91, 39.53, 29.22, 19.1]}, "4-90-2": {"years": [49.45, 60.22, 64.03, 72.32], "gaps": [72.32, 61.35, 50.47, 39.78, 29.29, 19.08]}}, "costs": {"feeEachWay": 0.021, "networkCharge": 0.37896, "networkLoss": 0.044, "wear": 1.0608, "discountRate": 0.1, "contractYears": 12}}; /* DATA END */
+</script>
+<script>
+/* SOLVER START */
+// The same linear programme as src/battery_model.py, solved with the simplex method.
+// Every limit has the form "sum of choices <= number", and doing nothing is always allowed,
+// so we start from "do nothing" and keep improving until no change earns more.
+function planDay(price, b) {
+  const T = 96, H = 0.25, n = 2 * T, rows = [];
+  const add = (fill, limit) => { const r = new Float64Array(n); fill(r); rows.push([r, limit]); };
+  for (let t = 0; t < T; t++) {
+    const stored = sign => r => { for (let k = 0; k <= t; k++) { r[k] = sign * b.eff * H; r[T + k] = -sign * H; } };
+    add(stored(1), b.energy);                       // never above full
+    add(stored(-1), 0);                             // never below empty
+    add(r => { r[t] = 1; }, b.power);               // charging speed
+    add(r => { r[T + t] = 1; }, b.power);           // selling speed
+  }
+  add(r => r.fill(H, T), b.rounds * b.energy);      // full rounds a day
+  const m = rows.length, w = n + m + 1;
+  const table = rows.map(([r, limit], i) => { const x = new Float64Array(w); x.set(r); x[n + i] = 1; x[w - 1] = limit; return x; });
+  const goal = new Float64Array(w), basis = rows.map((_, i) => n + i);
+  for (let t = 0; t < T; t++) {
+    goal[t] = -(price[t] + b.buyCost) * H * 1000;
+    goal[T + t] = (price[t] - b.sellCost - 1e-6 * (t + 1)) * H * 1000;
+  }
+  let still = 0;
+  for (let step = 0; ; step++) {
+    if (step > 20000) throw new Error("The planner did not finish");
+    let col = -1, best = 1e-7;
+    for (let j = 0; j < w - 1; j++) if (goal[j] > best) { col = j; if (still > 50) break; best = goal[j]; }
+    if (col < 0) break;
+    let row = -1, ratio = Infinity;
+    for (let i = 0; i < m; i++) if (table[i][col] > 1e-9) {
+      const q = table[i][w - 1] / table[i][col];
+      if (q < ratio - 1e-12 || (q < ratio + 1e-12 && basis[i] < basis[row])) { ratio = q; row = i; }
+    }
+    still = ratio < 1e-12 ? still + 1 : 0;          // a step that changes nothing: avoid going in circles
+    const p = table[row], d = p[col];
+    for (let j = 0; j < w; j++) p[j] /= d;
+    for (const x of [...table, goal]) if (x !== p && x[col]) { const f = x[col]; for (let j = 0; j < w; j++) if (p[j]) x[j] -= f * p[j]; }
+    basis[row] = col;
+  }
+  const x = new Float64Array(n + m);
+  basis.forEach((j, i) => { x[j] = table[i][w - 1]; });
+  const clean = v => v < 1e-7 ? 0 : v;
+  return { buy: Array.from(x.slice(0, T), clean), sell: Array.from(x.slice(T, n), clean) };
+}
+/* SOLVER END */
+
+/* READER START */
+// An .xlsx file is a zip of small text files. Read just the two we need.
+async function readXlsx(buffer) {
+  const v = new DataView(buffer), bytes = new Uint8Array(buffer), text = new TextDecoder();
+  let end = bytes.length - 22;
+  while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error("This is not an Excel .xlsx file.");
+  const files = {};
+  for (let i = 0, p = v.getUint32(end + 16, true), n = v.getUint16(end + 10, true); i < n; i++) {
+    const nameLength = v.getUint16(p + 28, true);
+    files[text.decode(bytes.subarray(p + 46, p + 46 + nameLength))] =
+      { method: v.getUint16(p + 10, true), size: v.getUint32(p + 20, true), at: v.getUint32(p + 42, true) };
+    p += 46 + nameLength + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  const open = async name => {
+    const f = files[name];
+    if (!f) return null;
+    const start = f.at + 30 + v.getUint16(f.at + 26, true) + v.getUint16(f.at + 28, true);
+    const part = new Blob([bytes.subarray(start, start + f.size)]);
+    const plain = f.method ? new Response(part.stream().pipeThrough(new DecompressionStream("deflate-raw"))) : new Response(part);
+    return new DOMParser().parseFromString(await plain.text(), "application/xml");
+  };
+  const sheetName = Object.keys(files).filter(k => /^xl\/worksheets\/[^/]+\.xml$/.test(k)).sort()[0];
+  const sheet = await open(sheetName), shared = await open("xl/sharedStrings.xml");
+  if (!sheet) throw new Error("There is no sheet in this file.");
+  const words = shared ? Array.from(shared.getElementsByTagName("si"), e => e.textContent) : [];
+  return Array.from(sheet.getElementsByTagName("row"), r => {
+    const out = {};
+    for (const c of r.getElementsByTagName("c")) {
+      const value = c.getElementsByTagName("v")[0], type = c.getAttribute("t");
+      const raw = type === "inlineStr" ? c.textContent : value ? value.textContent : "";
+      if (raw !== "") out[c.getAttribute("r").replace(/\d+/, "")] = (type === "s" ? words[+raw] : raw).trim();
+    }
+    return out;
+  });
+}
+
+// Average the last 7 days of an IEX export and work out which day comes next.
+function lastSevenDays(rows) {
+  const key = (row, start) => Object.keys(row).find(k => row[k].toLowerCase().startsWith(start));
+  const top = rows.findIndex(r => key(r, "time block") && key(r, "mcp"));
+  if (top < 0) throw new Error("I can't find 15-minute prices here. On the IEX page, set Interval to 15-Min-Block.");
+  const dateCol = key(rows[top], "date"), timeCol = key(rows[top], "time block"), priceCol = key(rows[top], "mcp");
+  const days = {};
+  let day = "";
+  for (const r of rows.slice(top + 1)) {
+    const d = /^(\d\d)-(\d\d)-(\d{4})$/.exec(r[dateCol] || "");
+    if (d) day = `${d[3]}-${d[2]}-${d[1]}`;
+    const t = /^(\d\d):(\d\d)\s*-/.exec(r[timeCol] || ""), price = Number((r[priceCol] || "").replace(/,/g, "") || NaN);
+    if (day && t && Number.isFinite(price)) (days[day] ??= [])[+t[1] * 4 + t[2] / 15] = price / 1000;
+  }
+  const full = Object.keys(days).filter(k => days[k].length === 96 && !days[k].includes(undefined)).sort().slice(-7);
+  if (full.length < 7) throw new Error(`I need 7 full days of prices, and this file has ${full.length}. Choose Last 8 Days on the IEX page.`);
+  if (nextDay(full[0], 6) !== full[6]) throw new Error("Some days are missing from this file. I need 7 days in a row.");
+  return { planFor: nextDay(full[6], 1), from: full[0], to: full[6],
+    average: Array.from({ length: 96 }, (_, t) => full.reduce((s, k) => s + days[k][t], 0) / 7) };
+}
+function nextDay(iso, n) { const d = new Date(iso + "T00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+/* READER END */
+</script>
+<script>
+{
+const $ = id => document.getElementById(id), C = DATA.costs, fields = ["power", "hours", "eff", "rounds", "pay", "grant", "used", "shrink"];
+const num = (x, d = 0) => x.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
+const money = x => (x < 0 ? "−₹" : "₹") + num(Math.abs(x));
+const clock = t => `${String(Math.floor(t / 4)).padStart(2, "0")}:${String(t % 4 * 15).padStart(2, "0")}`;
+const date = (iso, o = { weekday: "long", day: "numeric", month: "long", year: "numeric" }) => new Date(iso + "T00:00Z").toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
+const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+let prices = DATA.example, plan, shown = "";
+
+const saved = (() => { try { return JSON.parse(localStorage.getItem("battery-planner")) || {}; } catch { return {}; } })();
+for (const id of fields) if (saved[id] !== undefined) { const was = $(id).value; $(id).value = saved[id]; if (!$(id).value) $(id).value = was; }
+if (saved.prices && saved.prices.planFor >= today && saved.prices.average?.length === 96) prices = saved.prices;
+const save = () => { try { localStorage.setItem("battery-planner", JSON.stringify({ ...Object.fromEntries(fields.map(i => [i, $(i).value])), prices: prices === DATA.example ? undefined : prices })); } catch {} };
+
+function drawPlan() {
+  const power = +$("power").value, hours = +$("hours").value, p = prices.average, isExample = prices === DATA.example;
+  $("which").textContent = `${isExample ? "Example: the" : "The"} plan for ${date(prices.planFor)}, based on average prices from ${date(prices.from, { day: "numeric", month: "long" })} to ${date(prices.to, { day: "numeric", month: "long" })}.` + (isExample ? " To plan the real tomorrow, open a recent price file below." : "");
+  $("example").hidden = isExample;
+  const bad = !(power > 0);
+  $("warn").textContent = bad ? "Type a battery power above 0." : power > 50 ? "At this size the battery could change the market price itself, so the real profit may be lower." : "";
+  if (bad) return;
+  const eff = +$("eff").value / 100 * (1 - C.networkLoss);
+  // Plan for 1 MW, then scale: every limit and every rupee grows in step with the power.
+  plan = planDay(p, { power: 1, energy: hours, eff, rounds: +$("rounds").value, buyCost: C.feeEachWay + C.networkCharge, sellCost: C.feeEachWay + C.wear });
+  const sum = (mw, f = () => 1) => mw.reduce((s, x, t) => s + x * f(t), 0) * 250 * power;
+  const bought = sum(plan.buy), sold = sum(plan.sell), spent = sum(plan.buy, t => p[t]), earned = sum(plan.sell, t => p[t]);
+  const profit = earned - spent - (bought + sold) * C.feeEachWay - bought * C.networkCharge - sold * C.wear, idle = sold < 1;
+  $("profit").textContent = idle ? "Stay idle" : money(profit);
+  $("buyfig").textContent = `${num(bought / 1000, 2)} MWh`; $("sellfig").textContent = `${num(sold / 1000, 2)} MWh`;
+  $("buysub").textContent = idle ? "no gap worth trading" : `for ${money(spent)}, at ₹${num(spent / bought, 2)} a unit`;
+  $("sellsub").textContent = idle ? "" : `for ${money(earned)}, at ₹${num(earned / sold, 2)} a unit`;
+  const top = idle ? 0 : (earned / sold - C.feeEachWay - C.wear) * eff - C.feeEachWay - C.networkCharge;
+  const floor = idle ? 0 : (spent / bought + C.feeEachWay + C.networkCharge) / eff + C.feeEachWay + C.wear;
+  const windows = [];
+  for (let t = 0; t < 96; t++) {
+    const kind = plan.buy[t] > 0 ? "buy" : plan.sell[t] > 0 ? "sell" : "", mw = (plan.buy[t] || plan.sell[t]) * power, last = windows.at(-1);
+    if (!kind) continue;
+    if (last && last.kind === kind && last.end === t) { last.end++; last.mw.push(mw); } else windows.push({ kind, start: t, end: t + 1, mw: [mw] });
+  }
+  $("plan").innerHTML = windows.map(w => {
+    const part = p.slice(w.start, w.end), lo = num(Math.min(...part), 2), hi = num(Math.max(...part), 2);
+    return `<tr><td class="${w.kind}">${w.kind === "buy" ? "Charge" : "Sell"}</td><td data-l="Time">${clock(w.start)} to ${clock(w.end)}</td><td data-l="Expected price">₹${lo}${lo === hi ? "" : " to ₹" + hi}</td><td data-l="Energy">${num(w.mw.reduce((a, b) => a + b, 0) / 4, 2)} MWh</td><td data-l="Price limit">${w.kind === "buy" ? "at most" : "at least"} ₹${num(w.kind === "buy" ? top : floor, 2)}</td></tr>`;
+  }).join("");
+  $("limits").textContent = idle ? "The expected gap between cheap and expensive slots does not cover the costs." : "Prices are per unit (kWh). The price limit is the break-even point: paying more than this to charge, or accepting less than this to sell, would lose money if the other side of the trade goes as expected.";
+  drawChart(windows);
+}
+
+function drawChart(windows) {
+  const svg = $("chart"), W = svg.clientWidth, Ht = svg.clientHeight, p = prices.average, L = 30, B = 24, up = 34, max = Math.max(10, ...p);
+  const x = t => L + t * (W - L) / 96, y = v => Ht - B - v / max * (Ht - B - up), bw = Math.max(1, (W - L) / 96 - (W > 600 ? 2 : 1));
+  const groups = [];
+  for (const w of windows) { const g = groups.at(-1); if (g && g.kind === w.kind) g.end = w.end; else groups.push({ ...w }); }
+  let right = 0;
+  svg.setAttribute("viewBox", `0 0 ${W} ${Ht}`);
+  svg.innerHTML = [0, 5, 10].map(v => `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v) + 4}">₹${v}</text>`).join("")
+    + p.map((v, t) => `<rect x="${x(t)}" y="${y(v)}" width="${bw}" height="${y(0) - y(v)}" fill="var(--${plan.buy[t] > 0 ? "buy" : plan.sell[t] > 0 ? "sell" : "idle"})"/>`).join("")
+    + (W > 600 ? [0, 3, 6, 9, 12, 15, 18, 21] : [0, 6, 12, 18]).map(h => `<text x="${x(h * 4)}" y="${Ht - 6}">${String(h).padStart(2, "0")}:00</text>`).join("")
+    + groups.map(g => {
+      const name = g.kind === "buy" ? "Charge" : "Sell", wide = name.length * 9;
+      const at = Math.max(right + 8, Math.min(W - wide, (x(g.start) + x(g.end)) / 2 - wide / 2));
+      right = at + wide;
+      return `<text class="lab" x="${at}" y="${y(Math.max(...p.slice(g.start, g.end))) - 9}">${name}</text>`;
+    }).join("") + `<rect id="mark" y="${up}" width="${bw}" height="${Ht - B - up}" fill="var(--ink)" opacity=".18" visibility="hidden"/>`;
+  svg.onpointermove = svg.onpointerdown = e => {
+    const t = Math.max(0, Math.min(95, Math.floor((e.clientX - svg.getBoundingClientRect().left - L) / (W - L) * 96)));
+    $("mark").setAttribute("x", x(t)); $("mark").setAttribute("visibility", "visible");
+    $("tip").textContent = `${clock(t)} to ${clock(t + 1)}: ₹${num(p[t], 2)} expected, ${plan.buy[t] > 0 ? "charge" : plan.sell[t] > 0 ? "sell" : "do nothing"}`;
+  };
+  svg.onpointerleave = () => { $("mark").setAttribute("visibility", "hidden"); $("tip").textContent = hint; };
+}
+const hint = "Expected price per unit in each 15-minute slot. Point at a bar to see it.";
+
+function drawDeal() {
+  const power = +$("power").value, hours = +$("hours").value, pay = +$("pay").value, grant = +$("grant").value, s = $("shrink").value;
+  if (!(power > 0) || !(pay >= 0) || !(grant >= 0)) return;
+  const past = DATA.past[`${hours}-${$("eff").value}-${$("rounds").value}`], r = C.discountRate;
+  const contract = (pay * 12 + hours * grant * r / (1 - (1 + r) ** -C.contractYears) - $("used").value * hours * 1000 * 365 * C.wear / 1e5) * power;
+  const future = past.gaps[s / 10] * power;
+  $("dealwarn").textContent = hours !== 2 && pay === 2.32 ? "This contract price is for a 2-hour battery. Type in an offer that matches your battery." : "";
+  const rows = [2023, 2024, 2025, 2026].map((y, i) => [`Trading, Nov ${y - 1} to Nov ${y}`, past.years[i] * power, ""]);
+  if (s !== "0") rows.push([`Trading, if the gap is ${s}% smaller`, future, ""]);
+  rows.push(["Contract", contract, "c"]);
+  const max = Math.max(...rows.map(q => q[1]), 0.01);
+  $("bars").innerHTML = rows.map(([name, v, k]) => `<div class="row${k ? " gap" : ""}"><span>${name}</span><div class="track"><div class="bar ${k}" style="width:${Math.max(0, v / max * 82)}%"></div><b>${num(v, 1)}</b></div></div>`).join("");
+  const wins = past.gaps.findIndex(g => g * power < contract), diff = Math.abs(future - contract);
+  let line = `${future > contract ? "Trading" : "The contract"} earns ₹${num(diff, 1)} lakh more a year` + (s === "0" ? " at last year's prices." : ` if the daily price gap shrinks by ${s}%.`);
+  if (wins === 0) line += " The contract was already ahead last year.";
+  else if (wins < 0) line += " Trading stays ahead even if the gap halves.";
+  else { const a = past.gaps[wins - 1] * power, b = past.gaps[wins] * power; line += ` The two are equal at about ${Math.round((wins - 1 + (a - contract) / (a - b)) * 10)}% smaller.`; }
+  $("verdict").textContent = line;
+}
+
+function drawAll() { drawPlan(); drawDeal(); save(); }
+for (const id of fields) $(id).addEventListener("input", drawAll);
+for (const f of document.forms) f.addEventListener("submit", e => e.preventDefault());
+$("file").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  $("filemsg").textContent = "Reading the file…";
+  try {
+    prices = lastSevenDays(await readXlsx(await file.arrayBuffer()));
+    drawAll();
+    const tomorrow = nextDay(today, 1);
+    $("filemsg").textContent = `Done. The plan above is now for ${date(prices.planFor)}.` + (prices.planFor === tomorrow ? "" : ` That is not tomorrow, because the file's last day is ${date(prices.to)}.`);
+  } catch (err) { $("filemsg").textContent = err.message || "I could not read this file."; }
+  e.target.value = "";
+});
+$("example").addEventListener("click", () => { prices = DATA.example; $("filemsg").textContent = ""; drawAll(); });
+$("copy").addEventListener("click", async () => {
+  const power = +$("power").value, lines = [`Battery plan for ${date(prices.planFor)}`, "Slot\tAction\tMW\tExpected price (Rs per kWh)"];
+  prices.average.forEach((v, t) => { const mw = (plan.buy[t] || plan.sell[t]) * power; if (mw) lines.push(`${clock(t)}-${clock(t + 1)}\t${plan.buy[t] ? "Charge" : "Sell"}\t${mw.toFixed(2)}\t${v.toFixed(2)}`); });
+  try { await navigator.clipboard.writeText(lines.join("\n")); $("copied").textContent = "Copied. Paste it into Excel."; } catch { $("copied").textContent = "Your browser did not allow copying."; }
+});
+$("costs").textContent = `₹${num(C.feeEachWay, 3)} in fees per unit each way, ₹${num(C.networkCharge, 2)} network charge per unit bought (Gujarat, July 2026), ${num(C.networkLoss * 100, 1)}% network loss, and ₹${num(C.wear, 2)} of battery wear per unit sold.`;
+$("tip").textContent = hint;
+drawAll();
+const watch = new ResizeObserver(() => { if ($("chart").clientWidth !== shown) { shown = $("chart").clientWidth; drawPlan(); } });
+watch.observe($("chart"));
+}
+</script>
+</body>
+</html>

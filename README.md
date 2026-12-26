@@ -15,6 +15,12 @@ I built a model that plans when a battery should charge and sell, then tested it
 
 ![Model compared with the simple rule](results/backtest_by_year.png)
 
+## The web page
+
+`docs/index.html` is a small planner that runs in the browser. Type in a battery size and it shows when to charge, when to sell, the expected prices and the profit after costs. It also compares trading with a contract. Download the file and open it.
+
+It starts with an example for 7 November 2026. To plan the real tomorrow, open a recent price export from the exchange in it. The file is read on your own device.
+
 ## How the model works
 
 It is a linear programme. For each of the 96 time blocks in a day, it chooses how much to buy and how much to sell, to earn the most money without breaking the battery's limits: its power, its size, its energy losses, and the number of full charge-and-sell rounds a day.
@@ -43,6 +49,7 @@ Get the price file by following [data/README.md](data/README.md). Then:
 | `python src/backtest.py` | Replays every past day (about a minute) |
 | `python src/trade_or_contract.py` | Subtracts costs and compares with the contract |
 | `python src/plot_day.py`, `plot_backtest.py`, `plot_contract.py` | Draw the charts (all in `src/`) |
+| `python src/build_page_data.py` | Updates the past results inside the web page (about 2 minutes) |
 | `python -m pytest` | Checks the battery model on made-up prices (no price file needed) |
 
 ## Limits

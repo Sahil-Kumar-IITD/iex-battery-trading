@@ -185,3 +185,19 @@ Average profit per day in Rs, for 1 MW / 2 MWh, **before fees and battery wear**
 - Any discount on the network charge for batteries.
 - Penalties for missing the contract's 95% availability target.
 - The assumption that every bid is filled still applies.
+
+## Step 7: the web page
+
+`docs/index.html` puts the model on one page. There is nothing to install: the browser does the work.
+
+**What it does**
+- **Plans a day.** Type in the battery's power, hours, efficiency and rounds a day. The page takes the average price of each 15-minute block over 7 days, then finds the plan with the highest profit after costs.
+- **Gives a price limit for each trade.** This is the break-even price. Paying more than the limit to charge, or accepting less than the limit to sell, would lose money if the other side of the trade goes as expected. These limits were not part of the test on past years.
+- **Compares trading with a contract.** It uses the past results from step 5, worked out again for batteries of 1, 2 and 4 hours.
+
+**Why it needs a price file.** The exchange's prices are not mine to republish, and my own data ends on 6 November 2026. So the page opens on an example for 7 November 2026. To plan the real tomorrow, export "Last 8 Days" from the exchange's site and open that file in the page. The file never leaves your device.
+
+**How I checked it**
+- The page has its own small solver, written in JavaScript. On 41 test cases, its profit was within Rs 0.001 of the Python model's, and no plan broke the battery's limits.
+- With the exchange's October 2026 file, the page plans 1 November 2026 with a profit of Rs 16,731, the same as Python.
+- It opens without errors or sideways scrolling at laptop and phone widths. A wrong file gets a clear message.

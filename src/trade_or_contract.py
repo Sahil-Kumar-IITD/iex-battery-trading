@@ -18,6 +18,7 @@ BLOCK_KWH = 250              # 1 MW for one block
 @dataclass
 class Case:
     """One set of assumptions. The defaults are the main case."""
+    hours: float = 2.0           # how long it can sell at full power
     cycles: float = 1.0
     efficiency: float = costs.EFFICIENCY
     network_charge: float = costs.NETWORK_CHARGE
@@ -30,7 +31,8 @@ def one_day(job):
     if case.gap_shrinks:
         past, real = (p.mean() + (1 - case.gap_shrinks) * (p - p.mean()) for p in (past, real))
     # Power lost on the network has to be bought too, so it works like lower efficiency.
-    battery = Battery(efficiency=case.efficiency * (1 - costs.NETWORK_LOSS), max_cycles=case.cycles)
+    battery = Battery(energy_mwh=case.hours, efficiency=case.efficiency * (1 - costs.NETWORK_LOSS),
+                      max_cycles=case.cycles)
     fees = costs.EXCHANGE_FEE + costs.GRID_OPERATOR_FEE
     plan = plan_day(past, battery, cost_per_kwh_sold=fees + case.wear,
                     cost_per_kwh_bought=fees + case.network_charge)
@@ -39,7 +41,7 @@ def one_day(job):
     return {"earned": (sold * real).sum(), "power_bought": (bought * real).sum(),
             "fees": (bought.sum() + sold.sum()) * fees,
             "network_charge": bought.sum() * case.network_charge,
-            "wear": sold.sum() * case.wear, "rounds": sold.sum() / 2000}
+            "wear": sold.sum() * case.wear, "rounds": sold.sum() / (case.hours * 1000)}
 
 
 def trade(case, table, pool, last_days=None):
